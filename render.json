@@ -1,0 +1,29 @@
+{
+  "services": [
+    {
+      "type": "web",
+      "name": "paper-grade-ai",
+      "runtime": "node",
+      "buildCommand": "cd paper-grade-ai && npm install --legacy-peer-deps && npm run build",
+      "startCommand": "cd paper-grade-ai && npm run start",
+      "envVars": [
+        {
+          "key": "NODE_VERSION",
+          "value": "20"
+        },
+        {
+          "key": "GEMINI_API_KEY_1",
+          "sync": false
+        },
+        {
+          "key": "GEMINI_API_KEY_2",
+          "sync": false
+        },
+        {
+          "key": "DEMO_MODE",
+          "value": "false"
+        }
+      ]
+    }
+  ]
+}

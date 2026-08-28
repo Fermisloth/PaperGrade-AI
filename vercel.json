@@ -1,5 +1,0 @@
-{
-  "buildCommand": "cd paper-grade-ai && npm run build",
-  "outputDirectory": "paper-grade-ai/.next",
-  "installCommand": "cd paper-grade-ai && npm install --legacy-peer-deps"
-}
