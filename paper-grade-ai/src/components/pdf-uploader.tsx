@@ -43,7 +43,7 @@ export default function PdfUploader({ onUploadReady }: PdfUploaderProps) {
         canvas.height = viewport.height;
         const context = canvas.getContext("2d");
         if (!context) throw new Error("Failed to get 2d context");
-        await page.render({ canvasContext: context, viewport }).promise;
+        await page.render({ canvasContext: context, viewport } as any).promise;
         previewDataUrl = canvas.toDataURL("image/png");
       } else if (mimeType.startsWith("image/")) {
         previewDataUrl = await new Promise<string>((resolve) => {
