@@ -1,0 +1,5 @@
+- `[x]` Install `react-dropzone` and `shadcn` components
+- `[x]` Create `components/pdf-uploader.tsx`
+- `[x]` Create `components/annotated-canvas.tsx` (placeholder)
+- `[x]` Modify `app/page.tsx` for state management and layout swapping
+- `[x]` Test PDF upload and state transitions
