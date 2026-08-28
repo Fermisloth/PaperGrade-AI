@@ -77,11 +77,11 @@ export async function gradeEssayPDF(base64Data: string, mimeType: string = "appl
   for (let attempt = 0; attempt < keys.length; attempt++) {
     const activeKey = keys[chosenIndex];
     console.log(`[gemini.ts] Attempting API call using key index ${chosenIndex} (key starting with: ${activeKey.substring(0, 8)}...)`);
-    const aiInstance = new GoogleGenAI({ apiKey: activeKey });
+    const aiInstance = new GoogleGenAI({ apiKey: activeKey, apiVersion: "v1" });
 
     try {
       const response = await aiInstance.models.generateContent({
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.6-flash',
         contents: [
           {
             role: 'user',
@@ -120,17 +120,17 @@ export async function gradeEssayPDF(base64Data: string, mimeType: string = "appl
       console.error(`[gemini.ts] Error on key index ${chosenIndex} (Attempt ${attempt + 1}/${keys.length}):`, error);
 
       const errStr = String(error?.message || error || "");
-      const isRateLimit = error?.status === 429 || 
-                          error?.statusCode === 429 || 
-                          errStr.includes("429") || 
-                          errStr.toLowerCase().includes("quota");
+      const isRateLimit = error?.status === 429 ||
+        error?.statusCode === 429 ||
+        errStr.includes("429") ||
+        errStr.toLowerCase().includes("quota");
 
       if (isRateLimit && keys.length > 1 && attempt < keys.length - 1) {
         chosenIndex = (chosenIndex + 1) % keys.length;
         console.warn(`[gemini.ts] Rate limit (429) hit. Rotating key index to ${chosenIndex}...`);
         continue;
       }
-      
+
       break;
     }
   }
