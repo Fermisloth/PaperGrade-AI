@@ -10,9 +10,10 @@ export async function POST(req: Request) {
     const { pdfBase64, mimeType, demo } = body;
 
     const isDemoMode = process.env.DEMO_MODE === "true" || demo === true;
+    console.log(`[route.ts] process.env.DEMO_MODE: "${process.env.DEMO_MODE}", demo param: ${demo}, isDemoMode: ${isDemoMode}`);
 
     if (isDemoMode) {
-      // Simulated 1.5 second delay
+      console.warn("[route.ts] Demo mode is active. Returning mock grading payload with 1.5s delay.");
       await new Promise((resolve) => setTimeout(resolve, 1500));
       return NextResponse.json(SAMPLE_ESSAY_GRADING);
     }
@@ -25,12 +26,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "File exceeds 4MB limit" }, { status: 400 });
     }
 
+    console.log("[route.ts] Calling gradeEssayPDF in lib/gemini.ts...");
     const gradingResponse = await gradeEssayPDF(pdfBase64, mimeType || "application/pdf");
+    console.log("[route.ts] Received response from gradeEssayPDF:", JSON.stringify(gradingResponse).substring(0, 200) + "...");
     
     return NextResponse.json(gradingResponse);
   } catch (error) {
-    console.error("API Error:", error);
-    // Even if it completely crashes, return the demo payload as a safety net
+    console.error("[route.ts] API Exception caught:", error);
+    console.warn("[route.ts] API exception fallback triggered. Returning SAMPLE_ESSAY_GRADING.");
     return NextResponse.json(SAMPLE_ESSAY_GRADING);
   }
 }

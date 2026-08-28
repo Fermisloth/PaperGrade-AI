@@ -2,7 +2,6 @@ import { GoogleGenAI, Type, Schema } from "@google/genai";
 import { GradingResponse } from "@/types";
 import { SAMPLE_ESSAY_GRADING } from "@/lib/demo-data";
 
-// Track current key index for round-robin rotation
 let keyIndex = 0;
 
 const boundingBoxSchema: Schema = {
@@ -61,25 +60,23 @@ export async function gradeEssayPDF(base64Data: string, mimeType: string = "appl
     process.env.GEMINI_API_KEY_2
   ].filter(Boolean) as string[];
 
-  // Fallback to old env name if neither of the new ones are defined
   if (keys.length === 0 && process.env.GEMINI_API_KEY) {
     keys.push(process.env.GEMINI_API_KEY);
   }
 
   if (keys.length === 0) {
-    console.error("No Gemini API keys configured. Falling back to demo mode payload.");
+    console.warn("[gemini.ts] No API keys defined in environment variables. Falling back immediately.");
     return SAMPLE_ESSAY_GRADING;
   }
 
-  // Choose index for round-robin rotation
   let chosenIndex = keyIndex;
   keyIndex = (keyIndex + 1) % keys.length;
 
   let lastError: any = null;
 
-  // Try the keys sequentially on 429
   for (let attempt = 0; attempt < keys.length; attempt++) {
     const activeKey = keys[chosenIndex];
+    console.log(`[gemini.ts] Attempting API call using key index ${chosenIndex} (key starting with: ${activeKey.substring(0, 8)}...)`);
     const aiInstance = new GoogleGenAI({ apiKey: activeKey });
 
     try {
@@ -106,16 +103,22 @@ export async function gradeEssayPDF(base64Data: string, mimeType: string = "appl
         }
       });
 
+      console.log("[gemini.ts] Raw response text from Gemini API:", response.text);
+
       if (response.text) {
-        const parsed = JSON.parse(response.text) as GradingResponse;
-        return parsed;
+        try {
+          const parsed = JSON.parse(response.text) as GradingResponse;
+          return parsed;
+        } catch (jsonErr) {
+          console.error("[gemini.ts] JSON parsing error. Raw response failed validation/structure mapping. Error:", jsonErr);
+          throw jsonErr;
+        }
       }
       throw new Error("Empty response from Gemini");
     } catch (error: any) {
       lastError = error;
-      console.error(`Gemini API Call failed with key index ${chosenIndex} (Attempt ${attempt + 1}/${keys.length}):`, error);
+      console.error(`[gemini.ts] Error on key index ${chosenIndex} (Attempt ${attempt + 1}/${keys.length}):`, error);
 
-      // Simple 429 detection check
       const errStr = String(error?.message || error || "");
       const isRateLimit = error?.status === 429 || 
                           error?.statusCode === 429 || 
@@ -123,17 +126,15 @@ export async function gradeEssayPDF(base64Data: string, mimeType: string = "appl
                           errStr.toLowerCase().includes("quota");
 
       if (isRateLimit && keys.length > 1 && attempt < keys.length - 1) {
-        // Move index to the other key and retry
         chosenIndex = (chosenIndex + 1) % keys.length;
-        console.warn(`Rate limit (429) hit. Retrying with key index ${chosenIndex}...`);
+        console.warn(`[gemini.ts] Rate limit (429) hit. Rotating key index to ${chosenIndex}...`);
         continue;
       }
       
-      // If it's not a retryable 429 rate limit or we have run out of keys, break out and fall back to demo
       break;
     }
   }
 
-  console.error("Gemini API failures exhausted, falling back to demo payload. Last Error:", lastError);
+  console.warn(`[gemini.ts] All API keys failed or non-retryable error hit. Falling back to SAMPLE_ESSAY_GRADING. Last error details:`, lastError);
   return SAMPLE_ESSAY_GRADING;
 }
