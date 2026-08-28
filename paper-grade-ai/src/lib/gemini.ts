@@ -72,7 +72,7 @@ export async function gradeEssayPDF(base64Data: string, mimeType: string = "appl
   let chosenIndex = keyIndex;
   keyIndex = (keyIndex + 1) % keys.length;
 
-  let lastError: any = null;
+  let lastError: Error | null = null;
 
   for (let attempt = 0; attempt < keys.length; attempt++) {
     const activeKey = keys[chosenIndex];
@@ -115,15 +115,14 @@ export async function gradeEssayPDF(base64Data: string, mimeType: string = "appl
         }
       }
       throw new Error("Empty response from Gemini");
-    } catch (error: any) {
-      lastError = error;
-      console.error(`[gemini.ts] Error on key index ${chosenIndex} (Attempt ${attempt + 1}/${keys.length}):`, error);
+    } catch (error: unknown) {
+      const parsedError = error instanceof Error ? error : new Error(String(error));
+      lastError = parsedError;
+      console.error(`[gemini.ts] Error on key index ${chosenIndex} (Attempt ${attempt + 1}/${keys.length}):`, parsedError);
 
-      const errStr = String(error?.message || error || "");
-      const isRateLimit = error?.status === 429 ||
-        error?.statusCode === 429 ||
-        errStr.includes("429") ||
-        errStr.toLowerCase().includes("quota");
+      const errStr = String(parsedError.message || parsedError);
+      const isRateLimit = errStr.includes("429") || 
+                          errStr.toLowerCase().includes("quota");
 
       if (isRateLimit && keys.length > 1 && attempt < keys.length - 1) {
         chosenIndex = (chosenIndex + 1) % keys.length;

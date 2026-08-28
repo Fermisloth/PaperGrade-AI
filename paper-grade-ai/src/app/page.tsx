@@ -159,7 +159,7 @@ export default function Home() {
             <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-slate-50">PaperGrade AI</h1>
           </div>
           <p className="text-sm text-slate-500 dark:text-slate-400 mt-1 max-w-xl leading-relaxed">
-            AI-powered grading for teachers who don't have time to grade 100 papers by hand
+            AI-powered grading for teachers who don&apos;t have time to grade 100 papers by hand
           </p>
         </div>
 
